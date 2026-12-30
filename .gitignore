@@ -1,0 +1,9 @@
+data/
+*.sqlite
+*.sqlite-*
+.env
+.env.*
+!.env.example
+node_modules/
+*.log
+npm-debug.log*
