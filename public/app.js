@@ -1,6 +1,7 @@
 const app = document.querySelector('#app');
 const roomBase = location.pathname.startsWith('/classyar-room/') ? '/classyar-room' : '';
 const roomUrl = (path) => `${roomBase}${path}`;
+const brandLogoUrl = `${roomBase}/assets/classyar-logo.webp`;
 let iceServers = [{ urls: 'stun:stun.l.google.com:19302' }];
 let state = { user: null, returnUrl: null, demoAccounts: false, wpOnly: false, wordpressUrl: '', bootError: null, roles: [], classes: [], users: [], attendance: [], room: null, chatTargetId: null, chatOpen: true, usersOpen: true, videoQuality: '720', boardTool: 'pen', boardColor: '#243449', activePage: 'overview', eventSource: null, screenStream: null, tools: new Map(), peers: new Map(), voiceMonitor: null, audioPlaybackBlocked: false, roomStartedAt: null, timer: null, canvasCtx: null, boardResizeHandler: null };
 
@@ -73,7 +74,7 @@ function renderLogin() {
   }
   app.innerHTML = `<div class="login-page" id="page_login">
     <div class="login-title">
-      <div class="brand-mark big">ک</div>
+      <div class="brand-mark big"><img src="${brandLogoUrl}" alt="لوگوی کلاس‌یار" /></div>
       <div class="vendor-name">کلاس‌یار</div>
       <div class="login-room">سامانه کلاس آنلاین مدرسه</div>
     </div>
@@ -139,7 +140,7 @@ function shell(content) {
   const role = myRole();
   app.innerHTML = `<div class="panel-page">
     <header class="top-header">
-      <div class="brand-wrap"><span class="brand-mark">ک</span><span>کلاس‌یار</span></div>
+      <div class="brand-wrap"><span class="brand-mark"><img src="${brandLogoUrl}" alt="لوگوی کلاس‌یار" /></span><span>کلاس‌یار</span></div>
       <div class="header-user">
         <span class="avatar">${esc(state.user.display_name.slice(0, 1))}</span>
         <span>${esc(state.user.display_name)}</span>
@@ -528,7 +529,7 @@ function renderRoom() {
   app.innerHTML = `<div class="room-page" id="page_room">
     <header>
       <div class="room-name">
-        <span class="brand-mark small">ک</span>
+        <span class="brand-mark small"><img src="${brandLogoUrl}" alt="لوگوی کلاس‌یار" /></span>
         <span id="owner_name">${esc(room.room.owner_name || '')}</span>
         <span class="room-sep">|</span>
         <span id="room_name">${esc(room.room.title)}</span>
@@ -551,7 +552,7 @@ function renderRoom() {
         <div class="block media-block">
           <div class="block-content" id="stage">
             <div class="stage-message" id="stage-message">
-              <div class="stage-logo">ک</div>
+              <div class="stage-logo"><img src="${brandLogoUrl}" alt="لوگوی کلاس‌یار" /></div>
               <strong>محیط ارائه محتوا</strong>
               <span>محتوایی که مدرس برای کلاس انتخاب می‌کند اینجا نمایش داده می‌شود.</span>
             </div>

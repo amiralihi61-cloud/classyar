@@ -96,7 +96,10 @@ function classyar_brand_items($position) {
     $items = array();
     if (get_theme_mod('classyar_logo_position', 'header') === $position) {
         $logo = get_custom_logo();
-        $items[] = '<span class="classyar-brand-slot">' . ($logo ? wp_kses_post($logo) : '<span class="classyar-brand-empty" role="img" aria-label="جای لوگوی ClassYar"></span>') . '</span>';
+        if (!$logo) {
+            $logo = '<img src="' . esc_url(get_theme_file_uri('/assets/classyar-logo.webp')) . '" alt="لوگوی کلاس‌یار" class="classyar-default-logo">';
+        }
+        $items[] = '<span class="classyar-brand-slot">' . wp_kses_post($logo) . '</span>';
     }
     if (get_theme_mod('classyar_school_logo_position', 'header') === $position) {
         $logo = get_theme_mod('classyar_school_logo', '');

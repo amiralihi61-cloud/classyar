@@ -28,6 +28,7 @@ a { color: inherit; }
 .classyar-footer { border-top: 1px solid var(--classyar-border); border-bottom: 0; margin-top: 48px; }
 .classyar-brand-slot { display: flex; align-items: center; justify-content: center; gap: 14px; min-width: 56px; min-height: 56px; }
 .classyar-brand-slot img { display: block; width: min(var(--classyar-logo-size), 35vw); height: auto; max-height: 96px; object-fit: contain; }
+.classyar-brand-slot .classyar-default-logo { width: min(var(--classyar-logo-size), 35vw); height: auto; }
 .classyar-brand-empty { display: block; width: min(var(--classyar-logo-size), 35vw); height: min(var(--classyar-logo-size), 35vw); border: 1px dashed rgba(220, 232, 244, .28); border-radius: 10px; }
 .classyar-school-name { color: var(--classyar-text); font-size: clamp(15px, 2vw, 21px); font-weight: 700; }
 .classyar-main { width: min(1120px, calc(100% - 32px)); margin: 44px auto; }
