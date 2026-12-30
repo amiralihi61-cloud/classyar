@@ -80,7 +80,7 @@ button:disabled { opacity: .4; cursor: not-allowed; }
 
 /* ---------- login page (Skyroom style) ---------- */
 .login-page {
-  min-height: 100vh; position: relative; overflow: hidden;
+  min-height: 100vh; position: relative; overflow-x: hidden; overflow-y: auto;
   display: flex; flex-direction: column; align-items: center; justify-content: center;
   padding: 24px 16px 48px;
   background:
@@ -106,7 +106,12 @@ button:disabled { opacity: .4; cursor: not-allowed; }
 }
 .login-box button:hover { background: #81d7e8; }
 .login-desc { margin: 22px 0 0; color: #c0c8d4; font-size: .85rem; text-align: center; }
-.login-demo { position: absolute; bottom: 14px; left: 0; right: 0; margin: 0; padding: 0 12px; text-align: center; color: #8090a4; font-size: .72rem; }
+.login-demo { width: min(340px, calc(100vw - 32px)); margin-top: 20px; padding: 14px; border: 1px solid rgba(167, 180, 198, .22); border-radius: 14px; background: rgba(18, 24, 34, .72); }
+.login-demo h2 { margin: 0 0 10px; color: #c0c8d4; font-size: .85rem; font-weight: 600; text-align: center; }
+.login-demo-list { display: grid; gap: 6px; }
+.login-demo-account { display: flex; justify-content: space-between; align-items: center; width: 100%; padding: 8px 10px; border: 1px solid transparent; border-radius: 8px; color: #e8edf4; background: rgba(255, 255, 255, .06); font: inherit; font-size: .8rem; cursor: pointer; }
+.login-demo-account:hover, .login-demo-account:focus-visible { border-color: #23b9d7; background: rgba(35, 185, 215, .14); outline: none; }
+.login-demo-account code { color: #a7b4c6; font: inherit; direction: ltr; }
 
 /* ---------- panel / dashboard ---------- */
 .panel-page { min-height: 100vh; display: flex; flex-direction: column; background: var(--bg-color); }

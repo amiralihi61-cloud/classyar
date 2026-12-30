@@ -19,12 +19,12 @@ async function availablePort() {
   return port;
 }
 
-async function startServer(port, dataDir) {
+async function startServer(port, dataDir, nodeEnv = 'production') {
   const child = spawn(process.execPath, [serverFile.pathname], {
     cwd: root,
     env: {
       ...process.env,
-      NODE_ENV: 'production',
+      NODE_ENV: nodeEnv,
       HOST: '0.0.0.0',
       PORT: String(port),
       CLASSYAR_DATA_DIR: dataDir,
@@ -39,7 +39,7 @@ async function startServer(port, dataDir) {
   const baseUrl = `http://127.0.0.1:${port}`;
   const deadline = Date.now() + 10_000;
   while (Date.now() < deadline) {
-    if (child.exitCode !== null) throw new Error(`Server exited during startup:\n${output}`);
+    if (child.exitCode !== null || child.signalCode !== null) throw new Error(`Server exited during startup:\n${output}`);
     try {
       const response = await fetch(`${baseUrl}/healthz`);
       if (response.ok) return { child, baseUrl };
@@ -51,17 +51,17 @@ async function startServer(port, dataDir) {
 }
 
 async function stopServer(child) {
-  if (child.exitCode !== null) return;
+  if (child.exitCode !== null || child.signalCode !== null) return;
   const exited = once(child, 'exit');
   child.kill('SIGTERM');
   await exited;
 }
 
-async function login(baseUrl) {
+async function login(baseUrl, username = 'deploy-admin', password = 'integration-test-password-2026') {
   const response = await fetch(`${baseUrl}/api/auth/login`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ username: 'deploy-admin', password: 'integration-test-password-2026' })
+    body: JSON.stringify({ username, password })
   });
   assert.equal(response.status, 200);
   return response.headers.get('set-cookie').split(';', 1)[0];
@@ -83,6 +83,11 @@ test('production server persists accounts, room activity, and uploaded files acr
   t.after(() => stopServer(running.child));
   assert.equal((await fetch(`${running.baseUrl}/healthz`)).status, 200);
   assert.equal((await (await fetch(`${running.baseUrl}/api/config`)).json()).demoAccounts, false);
+  assert.equal((await fetch(`${running.baseUrl}/api/auth/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ username: 'admin', password: 'classyar' })
+  })).status, 401);
 
   const cookieFirstStart = await login(running.baseUrl);
   const createdClass = await request(running.baseUrl, cookieFirstStart, '/api/classes', {
@@ -151,4 +156,60 @@ test('production server persists accounts, room activity, and uploaded files acr
   const downloaded = await request(running.baseUrl, cookieSecondStart, `/api/files/${fileId}`);
   assert.equal(downloaded.status, 200);
   assert.deepEqual(Buffer.from(await downloaded.arrayBuffer()), uploadedBytes);
+});
+
+test('staging creates demo users idempotently and enforces each seeded role', async (t) => {
+  const dataDir = await mkdtemp(join(tmpdir(), 'classyar-staging-'));
+  const port = await availablePort();
+  t.after(() => rm(dataDir, { recursive: true, force: true }));
+
+  const expectedAccounts = [
+    ['admin', 'operator', 200, 201],
+    ['teacher', 'teacher', 200, 403],
+    ['operator', 'operator', 200, 201],
+    ['presenter', 'presenter', 403, 403],
+    ['student', 'user', 403, 403]
+  ];
+  let running = await startServer(port, dataDir, 'staging');
+  t.after(() => stopServer(running.child));
+
+  assert.equal((await (await fetch(`${running.baseUrl}/api/config`)).json()).demoAccounts, true);
+  const loginPage = await fetch(running.baseUrl);
+  assert.equal(loginPage.status, 200);
+  const loginScript = await (await fetch(`${running.baseUrl}/app.js`)).text();
+  assert.match(loginScript, /حساب‌های آزمایشی/);
+  assert.match(loginScript, /data-demo-username/);
+  assert.match(loginScript, /form\.elements\.username\.value/);
+  const loginStyles = await (await fetch(`${running.baseUrl}/styles.css`)).text();
+  assert.match(loginStyles, /\.login-demo-account/);
+  let adminCookie;
+  for (const [username, role, usersStatus, classStatus] of expectedAccounts) {
+    const cookie = await login(running.baseUrl, username, 'classyar');
+    if (username === 'admin') adminCookie = cookie;
+    const me = await request(running.baseUrl, cookie, '/api/me');
+    assert.equal((await me.json()).user.role, role);
+    assert.equal((await request(running.baseUrl, cookie, '/api/users')).status, usersStatus);
+    const createdClass = await request(running.baseUrl, cookie, '/api/classes', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ title: `Role check ${username}` })
+    });
+    assert.equal(createdClass.status, classStatus);
+  }
+
+  const preservedUser = await request(running.baseUrl, adminCookie, '/api/users', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ username: 'preserved-staging-user', password: 'preserved-user-password' })
+  });
+  assert.equal(preservedUser.status, 201);
+
+  await stopServer(running.child);
+  running = await startServer(port, dataDir, 'staging');
+  for (const [username, role] of expectedAccounts) {
+    const cookie = await login(running.baseUrl, username, 'classyar');
+    const me = await request(running.baseUrl, cookie, '/api/me');
+    assert.equal((await me.json()).user.role, role);
+  }
+  await login(running.baseUrl, 'preserved-staging-user', 'preserved-user-password');
 });

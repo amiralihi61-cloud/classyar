@@ -205,8 +205,8 @@ db.prepare("UPDATE roles SET can_manage=1,can_admin=1 WHERE key='operator'").run
 
 db.prepare("UPDATE users SET role='operator' WHERE role='school_admin'").run();
 db.prepare("UPDATE class_users SET role='operator' WHERE role='school_admin'").run();
-db.prepare("UPDATE users SET role='user' WHERE role='presenter'").run();
-db.prepare("UPDATE class_users SET role='user' WHERE role='presenter'").run();
+db.prepare("UPDATE users SET role='user' WHERE role='presenter' AND username<>'presenter'").run();
+db.prepare("UPDATE class_users SET role='user' WHERE role='presenter' AND user_id NOT IN (SELECT id FROM users WHERE username='presenter')").run();
 db.prepare("DELETE FROM roles WHERE key='school_admin'").run();
 
 function hash(value) {
@@ -246,8 +246,6 @@ function seed() {
     db.prepare('INSERT INTO users (username,password_hash,display_name,role) VALUES ($username,$password_hash,$display_name,$role)').run({ $username: username, $password_hash: hash(password), $display_name: 'اپراتور', $role: 'operator' });
     return;
   }
-  if (count > 0) return;
-  const insertUser = db.prepare('INSERT INTO users (username,password_hash,display_name,role) VALUES ($username,$password_hash,$display_name,$role)');
   const demoUsers = [
     ['admin', 'classyar', 'اپراتور', 'operator'],
     ['teacher', 'classyar', 'مدرس نمونه', 'teacher'],
@@ -255,15 +253,34 @@ function seed() {
     ['presenter', 'classyar', 'ارائه‌دهنده', 'presenter'],
     ['student', 'classyar', 'کاربر عادی', 'user']
   ];
-  for (const [username, password, displayName, role] of demoUsers) {
-    insertUser.run({ $username: username, $password_hash: hash(password), $display_name: displayName, $role: role });
+  const findUser = db.prepare('SELECT id,role,password_hash FROM users WHERE username=$username');
+  const insertUser = db.prepare('INSERT INTO users (username,password_hash,display_name,role) VALUES ($username,$password_hash,$display_name,$role)');
+  db.exec('BEGIN');
+  try {
+    for (const [username, password, , role] of demoUsers) {
+      const existing = findUser.get({ $username: username });
+      if (existing && (existing.role !== role || !verifyPassword(password, existing.password_hash))) {
+        throw new Error(`حساب ${username} از قبل با اطلاعات دیگری وجود دارد؛ حساب موجود تغییر نکرد.`);
+      }
+    }
+    for (const [username, password, displayName, role] of demoUsers) {
+      if (!findUser.get({ $username: username })) {
+        insertUser.run({ $username: username, $password_hash: hash(password), $display_name: displayName, $role: role });
+      }
+    }
+    if (count === 0) {
+      const admin = db.prepare('SELECT id FROM users WHERE username=$username').get({ $username: 'admin' });
+      db.prepare('INSERT INTO classes (title,slug,owner_id) VALUES ($title,$slug,$owner_id)').run({ $title: 'کلاس نمونه ۷۰۳', $slug: 'sample-703', $owner_id: admin.id });
+      const room = db.prepare('SELECT id FROM classes WHERE slug=$slug').get({ $slug: 'sample-703' });
+      const allUsers = db.prepare('SELECT id,role FROM users').all();
+      const addMember = db.prepare('INSERT OR IGNORE INTO class_users (class_id,user_id,role) VALUES ($class_id,$user_id,$role)');
+      for (const user of allUsers) addMember.run({ $class_id: room.id, $user_id: user.id, $role: user.role });
+    }
+    db.exec('COMMIT');
+  } catch (error) {
+    db.exec('ROLLBACK');
+    throw error;
   }
-  const admin = db.prepare('SELECT id FROM users WHERE username=$username').get({ $username: 'admin' });
-  db.prepare('INSERT INTO classes (title,slug,owner_id) VALUES ($title,$slug,$owner_id)').run({ $title: 'کلاس نمونه ۷۰۳', $slug: 'sample-703', $owner_id: admin.id });
-  const room = db.prepare('SELECT id FROM classes WHERE slug=$slug').get({ $slug: 'sample-703' });
-  const allUsers = db.prepare('SELECT id,role FROM users').all();
-  const addMember = db.prepare('INSERT INTO class_users (class_id,user_id,role) VALUES ($class_id,$user_id,$role)');
-  for (const user of allUsers) addMember.run({ $class_id: room.id, $user_id: user.id, $role: user.role });
 }
 seed();
 

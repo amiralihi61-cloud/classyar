@@ -84,8 +84,19 @@ function renderLogin() {
       <button class="blue" type="submit">ورود به کلاس</button>
     </form>
     <p class="login-desc">نام کاربری و گذرواژه خود را وارد کنید</p>
-    ${state.demoAccounts ? '<p class="login-demo">حساب‌های نمایشی: admin، teacher، operator، presenter، student / گذرواژه: classyar</p>' : ''}
+    ${state.demoAccounts ? `<section class="login-demo" aria-label="حساب‌های آزمایشی">
+      <h2>حساب‌های آزمایشی</h2>
+      <div class="login-demo-list">
+        ${[['admin', 'classyar'], ['teacher', 'classyar'], ['operator', 'classyar'], ['presenter', 'classyar'], ['student', 'classyar']].map(([username, password]) => `<button class="login-demo-account" type="button" data-demo-username="${username}" data-demo-password="${password}"><span>${username}</span><code>${password}</code></button>`).join('')}
+      </div>
+    </section>` : ''}
   </div>`;
+  document.querySelectorAll('.login-demo-account').forEach((account) => account.addEventListener('click', () => {
+    const form = document.querySelector('#login-form');
+    form.elements.username.value = account.dataset.demoUsername;
+    form.elements.password.value = account.dataset.demoPassword;
+    form.elements.password.focus();
+  }));
   document.querySelector('#login-form').addEventListener('submit', async (event) => {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
