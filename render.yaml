@@ -1,0 +1,24 @@
+services:
+  - type: web
+    name: classyar
+    runtime: node
+    plan: starter
+    buildCommand: npm install --omit=dev
+    startCommand: npm start
+    healthCheckPath: /healthz
+    numInstances: 1
+    disk:
+      name: classyar-data
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: HOST
+        value: 0.0.0.0
+      - key: CLASSYAR_DATA_DIR
+        value: /var/data
+      - key: CLASSYAR_ADMIN_USERNAME
+        sync: false
+      - key: CLASSYAR_ADMIN_PASSWORD
+        sync: false

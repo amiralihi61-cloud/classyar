@@ -167,12 +167,13 @@ const defaultRoles = [
   ['user', 'کاربر عادی', '#e0e0e6', 0, 0],
   ['presenter', 'ارائه‌دهندهٔ موقت', '#7cfc00', 0, 0],
   ['teacher', 'مدرس', '#3ba2ff', 1, 0],
-  ['operator', 'اپراتور', '#1e90ff', 1, 0]
+  ['operator', 'اپراتور', '#1e90ff', 1, 1]
 ];
 if (db.prepare('SELECT COUNT(*) AS count FROM roles').get().count === 0) {
   const insertRole = db.prepare('INSERT INTO roles (key,label,color,can_manage,can_admin,system) VALUES ($key,$label,$color,$can_manage,$can_admin,1)');
   for (const [key, label, color, canManage, canAdmin] of defaultRoles) insertRole.run({ $key: key, $label: label, $color: color, $can_manage: canManage, $can_admin: canAdmin });
 }
+db.prepare("UPDATE roles SET can_manage=1,can_admin=1 WHERE key='operator'").run();
 // older databases had a CHECK constraint on users.role that blocked custom roles
 {
   const tableSql = db.prepare("SELECT sql FROM sqlite_master WHERE type='table' AND name='users'").get()?.sql || '';
@@ -1181,6 +1182,7 @@ async function serveStatic(request, response, url) {
 const server = createServer(async (request, response) => {
   try {
     const url = new URL(request.url, `http://${request.headers.host || 'localhost'}`);
+    if (request.method === 'GET' && url.pathname === '/healthz') return sendJson(response, 200, { status: 'ok' });
     if (url.pathname === '/classyar-room') {
       response.writeHead(308, { Location: `/classyar-room/${url.search}` });
       return response.end();
@@ -1195,5 +1197,5 @@ const server = createServer(async (request, response) => {
 });
 
 const port = Number(process.env.PORT || 4317);
-const host = process.env.HOST || '127.0.0.1';
+const host = process.env.HOST || '0.0.0.0';
 server.listen(port, host, () => console.log(`ClassYar listening at http://${host}:${port}`));
